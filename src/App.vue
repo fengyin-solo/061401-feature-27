@@ -4,9 +4,24 @@ import StatusPanel from '@/components/StatusPanel.vue'
 import ActionButtons from '@/components/ActionButtons.vue'
 import EventLog from '@/components/EventLog.vue'
 import GameOverModal from '@/components/GameOverModal.vue'
+import TutorialOverlay from '@/components/TutorialOverlay.vue'
 import { useGame } from '@/composables/useGame'
+import { useTutorial } from '@/composables/useTutorial'
 
 const { state, highScore, canPerformAction, gatherWood, gatherStone, hunt, drink, restart } = useGame()
+const {
+  currentStep,
+  currentIndex,
+  totalSteps,
+  isFirstStep,
+  isLastStep,
+  isVisible: tutorialVisible,
+  startTutorial,
+  skipTutorial,
+  nextStep,
+  prevStep,
+  goToStep,
+} = useTutorial()
 
 const isNewRecord = computed(() => state.value.turn >= highScore.value && state.value.turn > 0)
 </script>
@@ -20,9 +35,11 @@ const isNewRecord = computed(() => state.value.turn >= highScore.value && state.
 
     <div class="relative z-10 max-w-6xl mx-auto px-4 py-8">
       <header class="text-center mb-8">
-        <h1 class="text-4xl font-bold mb-2 bg-gradient-to-r from-green-400 via-emerald-400 to-teal-400 bg-clip-text text-transparent">
-          🏕️ 荒野生存
-        </h1>
+        <div class="flex items-center justify-center gap-3 mb-2">
+          <h1 class="text-4xl font-bold bg-gradient-to-r from-green-400 via-emerald-400 to-teal-400 bg-clip-text text-transparent">
+            🏕️ 荒野生存
+          </h1>
+        </div>
         <p class="text-gray-400">在恶劣的荒野中尽可能生存更久</p>
       </header>
 
@@ -38,7 +55,7 @@ const isNewRecord = computed(() => state.value.turn >= highScore.value && state.
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="space-y-6">
+        <div class="space-y-6" data-tutorial="tutorial-status-panel">
           <StatusPanel
             :health="state.health"
             :hunger="state.hunger"
@@ -48,7 +65,7 @@ const isNewRecord = computed(() => state.value.turn >= highScore.value && state.
           />
         </div>
 
-        <div>
+        <div data-tutorial="tutorial-action-buttons">
           <ActionButtons
             :can-gather-wood="canPerformAction('gatherWood')"
             :can-gather-stone="canPerformAction('gatherStone')"
@@ -62,13 +79,19 @@ const isNewRecord = computed(() => state.value.turn >= highScore.value && state.
           />
         </div>
 
-        <div>
+        <div data-tutorial="tutorial-event-log">
           <EventLog :logs="state.logs" />
         </div>
       </div>
 
-      <footer class="mt-8 text-center text-gray-500 text-sm">
-        <p>💡 提示：生命值归零或饥饿/口渴值满格则游戏结束</p>
+      <footer class="mt-8 text-center">
+        <button
+          @click="startTutorial"
+          class="inline-flex items-center gap-1.5 text-gray-500 hover:text-emerald-400 text-sm transition-colors cursor-pointer"
+        >
+          <span>📖</span>
+          <span>查看新手引导</span>
+        </button>
       </footer>
     </div>
 
@@ -78,6 +101,19 @@ const isNewRecord = computed(() => state.value.turn >= highScore.value && state.
       :high-score="highScore"
       :is-new-record="isNewRecord"
       @restart="restart"
+    />
+
+    <TutorialOverlay
+      v-if="tutorialVisible"
+      :step="currentStep"
+      :is-first="isFirstStep"
+      :is-last="isLastStep"
+      :current-index="currentIndex"
+      :total-steps="totalSteps"
+      @next="nextStep"
+      @prev="prevStep"
+      @skip="skipTutorial"
+      @go-to="goToStep"
     />
   </div>
 </template>
